@@ -69,6 +69,21 @@ main .wrap{padding-top:64px;padding-bottom:64px}
 h1{font-size:28px}
 }
 </style>
+<script>
+/* 유입 경로 — 이 탭에서 처음 들어온 순간의 직전 페이지 주소·진입 주소·시각을 sessionStorage 에 한 번만 적는다(쿠키 아님).
+   신청서를 보낼 때만 함께 보낸다. 신청하지 않으면 어디로도 보내지 않는다. privacy.html 에도 같은 조각이 있다. */
+(() => {
+  try {
+    const K = 'hp:entry';
+    if (sessionStorage.getItem(K)) return;
+    sessionStorage.setItem(K, JSON.stringify({
+      r: document.referrer.slice(0, 300),
+      l: (location.pathname + location.search).slice(0, 300),
+      t: Date.now()
+    }));
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <header>
