@@ -30,17 +30,29 @@
 <script src="./vendor/react-dom.js"></script>
 <script src="./support.js"></script>
 <script>
-/* 유입 경로 — 이 탭에서 처음 들어온 순간의 직전 페이지 주소·진입 주소·시각을 sessionStorage 에 한 번만 적는다(쿠키 아님).
+/* 유입 경로 — 이 탭에 들어온 순간의 직전 페이지 주소·진입 주소·시각을 sessionStorage 에 적는다(쿠키 아님).
+   처음 한 번 적고, 같은 탭이라도 다른 사이트를 거쳐 다시 들어오거나 꼬리표(utm_source) 붙은 다른 주소로 들어오면 그 경로로 바꿔 적는다.
+   새로고침·뒤로가기·홈페이지 안 이동은 바꾸지 않는다.
    신청서를 보낼 때만 함께 보낸다. 신청하지 않으면 어디로도 보내지 않는다. privacy.html 에도 같은 조각이 있다. */
 (() => {
   try {
     const K = 'hp:entry';
-    if (sessionStorage.getItem(K)) return;
-    sessionStorage.setItem(K, JSON.stringify({
-      r: document.referrer.slice(0, 300),
-      l: (location.pathname + location.search).slice(0, 300),
-      t: Date.now()
-    }));
+    const bare = (h) => h.replace(/^www\./, '');
+    const r = document.referrer.slice(0, 300);
+    const l = (location.pathname + location.search).slice(0, 300);
+    const prev = sessionStorage.getItem(K);
+    if (prev) {
+      const nav = performance.getEntriesByType('navigation')[0];
+      if (!nav || nav.type !== 'navigate') return;
+      let rh = '';
+      try { rh = r ? bare(new URL(r).host) : ''; } catch (e) {}
+      const outside = rh !== '' && rh !== bare(location.host);
+      let was = {};
+      try { was = JSON.parse(prev) || {}; } catch (e) {}
+      const tagged = /[?&]utm_source=/.test(location.search) && was.l !== l;
+      if (!outside && !tagged) return;
+    }
+    sessionStorage.setItem(K, JSON.stringify({ r, l, t: Date.now() }));
   } catch (e) {}
 })();
 </script>
